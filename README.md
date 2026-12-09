@@ -78,7 +78,7 @@ It needs no admin rights because Windows lets every user change their own power 
 |---|---|---|
 | Written in | C# ([`src/LidAwake.cs`](src/LidAwake.cs)) | PowerShell ([`LidAwake.ps1`](LidAwake.ps1)) |
 | Stops the idle timer with | a wake lock | "Sleep after: Never" while on |
-| Memory | less (one small process) | about 80 MB |
+| Memory | about 25 MB | about 100 MB (it's a PowerShell process) |
 | CPU while idle | 0% | 0% |
 | Get it | one .exe download | unzip and run `install.ps1` |
 
