@@ -1,0 +1,35 @@
+name: Build and test
+
+on:
+  push:
+    branches: [main]
+    tags: ['v*']
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: Build LidAwake.exe and the script zip
+        shell: powershell
+        run: .\build.ps1
+
+      - name: Smoke test both editions
+        shell: powershell
+        run: .\tests\smoke.ps1
+
+      - name: Publish release
+        if: startsWith(github.ref, 'refs/tags/v')
+        shell: powershell
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create $env:GITHUB_REF_NAME dist\LidAwake.exe dist\LidAwake-script.zip `
+            --title "LidAwake $env:GITHUB_REF_NAME" `
+            --notes "Download **LidAwake.exe** and double-click it, or get **LidAwake-script.zip** for the script edition. The README explains both."
