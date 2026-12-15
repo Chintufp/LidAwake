@@ -31,14 +31,14 @@ using Microsoft.Win32;
 [assembly: AssemblyTitle("LidAwake")]
 [assembly: AssemblyDescription("Keeps Windows running, even with the lid closed")]
 [assembly: AssemblyProduct("LidAwake")]
-[assembly: AssemblyVersion("1.0.0.0")]
-[assembly: AssemblyFileVersion("1.0.0.0")]
+[assembly: AssemblyVersion("1.1.0.0")]
+[assembly: AssemblyFileVersion("1.1.0.0")]
 
 namespace LidAwake
 {
     static class Program
     {
-        public const string Version = "1.0.0";
+        public const string Version = "1.1.0";
         public const string HomePage = "https://github.com/Chintufp/LidAwake";
         public const string HostTitle = "LidAwake.Host";
         public const int CmdOn = 1, CmdOff = 2, CmdToggle = 3, CmdExit = 4;
@@ -83,8 +83,9 @@ namespace LidAwake
                     try { Native.SetThreadExecutionState(Native.ES_CONTINUOUS); PowerOverrides.RestoreAll(); } catch { }
                 };
 
-                var app = new TrayApp();
-                if (cmd == CmdOn || cmd == CmdToggle) app.TurnOn(minutes);
+                bool startOn = cmd == CmdOn || cmd == CmdToggle;
+                var app = new TrayApp(startOn);
+                if (startOn) app.TurnOn(minutes);
                 Application.Run(app);
                 GC.KeepAlive(mutex);
             }
@@ -121,13 +122,17 @@ namespace LidAwake
         int batteryPct = -1;
         bool onBattery;
 
-        public TrayApp()
+        public TrayApp(bool startingOn)
         {
             keepScreen = Settings.GetBool("KeepScreenOn", false);
             batteryGuard = Settings.GetBool("BatteryGuard", true);
 
             // If the last run (of either edition) ended while ON, put the settings back now.
-            try { PowerOverrides.RestoreAll(); } catch (Exception ex) { Program.Log("Repair: " + ex.Message); }
+            // Starting ON takes them over as they are instead, so there's no moment where the lid would sleep.
+            if (!startingOn)
+            {
+                try { PowerOverrides.RestoreAll(); } catch (Exception ex) { Program.Log("Repair: " + ex.Message); }
+            }
 
             Theme.ApplyMenuTheme();
             BuildMenu();
@@ -147,7 +152,7 @@ namespace LidAwake
                 Settings.SetBool("FirstRunDone", true);
                 Startup.Set(true);
                 Notify("LidAwake is in your tray",
-                    "Click the eye to keep your PC fully running, even with the lid closed. Right-click for more.");
+                    "Click the cup to keep your PC fully running, even with the lid closed. Right-click for more.");
                 // Windows 11 hides new tray icons; show this one in the taskbar once.
                 RunLater(3000, delegate { if (!TrayPromoter.Promote()) RunLater(10000, delegate { TrayPromoter.Promote(); }); });
             }
@@ -704,13 +709,13 @@ namespace LidAwake
         }
     }
 
-    // Same drawing as New-EyeBitmap in LidAwake.ps1.
+    // Same drawing as New-CupBitmap in LidAwake.ps1.
     static class IconArt
     {
         static readonly Color Accent = Color.FromArgb(255, 0xD9, 0x77, 0x57);
-        static readonly Color Pupil = Color.FromArgb(255, 0x2A, 0x16, 0x10);
 
-        // ON: an open eye. OFF: a closed eye drawn in the taskbar's text colour.
+        // ON: a steaming coffee cup in Claude orange. OFF: an empty cup outline in the taskbar's text colour.
+        // Drawn on a 16x16 grid and scaled to the size asked for.
         public static Bitmap Draw(bool on, bool lightTaskbar, int size)
         {
             var bmp = new Bitmap(size, size, PixelFormat.Format32bppArgb);
@@ -721,35 +726,47 @@ namespace LidAwake
                 g.PixelOffsetMode = PixelOffsetMode.HighQuality;
                 float s = size / 16f;
                 g.ScaleTransform(s, s);
-                if (on) DrawOpen(g);
-                else DrawClosed(g, lightTaskbar ? Color.FromArgb(255, 0x1C, 0x1C, 0x1C) : Color.White);
+                Color c = on ? Accent : (lightTaskbar ? Color.FromArgb(255, 0x1C, 0x1C, 0x1C) : Color.White);
+                DrawCup(g, on, c);
             }
             return bmp;
         }
 
-        static void DrawOpen(Graphics g)
+        static void DrawCup(Graphics g, bool on, Color c)
         {
-            using (var path = new GraphicsPath())
+            using (var body = new GraphicsPath())
+            using (var handle = new Pen(c, 1.4f))
             {
-                path.AddBezier(0.6f, 8f, 4.3f, 1.9f, 11.7f, 1.9f, 15.4f, 8f);
-                path.AddBezier(15.4f, 8f, 11.7f, 14.1f, 4.3f, 14.1f, 0.6f, 8f);
-                path.CloseFigure();
-                using (var b = new SolidBrush(Accent)) g.FillPath(b, path);
-            }
-            using (var b = new SolidBrush(Pupil)) g.FillEllipse(b, 4.9f, 4.9f, 6.2f, 6.2f);
-            using (var b = new SolidBrush(Color.White)) g.FillEllipse(b, 8.5f, 5.9f, 1.8f, 1.8f);
-        }
+                body.AddLine(1.6f, 6.4f, 11.0f, 6.4f);
+                body.AddLine(11.0f, 6.4f, 11.0f, 11.5f);
+                body.AddArc(6.0f, 9.0f, 5.0f, 5.0f, 0f, 90f);
+                body.AddLine(8.5f, 14.0f, 4.1f, 14.0f);
+                body.AddArc(1.6f, 9.0f, 5.0f, 5.0f, 90f, 90f);
+                body.CloseFigure();
 
-        static void DrawClosed(Graphics g, Color c)
-        {
-            using (var pen = new Pen(c, 1.5f))
-            {
-                pen.StartCap = LineCap.Round;
-                pen.EndCap = LineCap.Round;
-                g.DrawBezier(pen, 1.4f, 4.9f, 5f, 9.6f, 11f, 9.6f, 14.6f, 4.9f);
-                g.DrawLine(pen, 8f, 8.5f, 8f, 11.4f);
-                g.DrawLine(pen, 4.5f, 7.7f, 3.2f, 10.2f);
-                g.DrawLine(pen, 11.5f, 7.7f, 12.8f, 10.2f);
+                handle.StartCap = LineCap.Round;
+                handle.EndCap = LineCap.Round;
+                g.DrawArc(handle, 9.2f, 7.6f, 5.2f, 4.6f, -90f, 180f);
+
+                if (on)
+                {
+                    using (var fill = new SolidBrush(c)) g.FillPath(fill, body);
+                    using (var steam = new Pen(c, 1.1f))
+                    {
+                        steam.StartCap = LineCap.Round;
+                        steam.EndCap = LineCap.Round;
+                        g.DrawBezier(steam, 4.6f, 4.8f, 3.6f, 3.6f, 5.6f, 2.6f, 4.6f, 1.0f);
+                        g.DrawBezier(steam, 7.9f, 4.8f, 6.9f, 3.6f, 8.9f, 2.6f, 7.9f, 1.0f);
+                    }
+                }
+                else
+                {
+                    using (var outline = new Pen(c, 1.3f))
+                    {
+                        outline.LineJoin = LineJoin.Round;
+                        g.DrawPath(outline, body);
+                    }
+                }
             }
         }
 

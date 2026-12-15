@@ -30,7 +30,7 @@ param(
 
 Add-Type -AssemblyName System.Windows.Forms, System.Drawing
 
-$Version = '1.0.0'
+$Version = '1.1.0'
 $HomePage = 'https://github.com/Chintufp/LidAwake'
 $RegPath = 'HKCU:\Software\LidAwake'
 $DataDir = Join-Path $env:LOCALAPPDATA 'LidAwake'
@@ -158,8 +158,9 @@ function Test-LidIgnoredByWindows {
 
 function New-Point([double]$X, [double]$Y) { New-Object System.Drawing.PointF ([single]$X), ([single]$Y) }
 
-# ON: an open eye in Claude orange. OFF: a closed eye in the taskbar's text colour.
-function New-EyeBitmap([bool]$IsOn, [bool]$LightTaskbar, [int]$Size) {
+# ON: a steaming coffee cup in Claude orange. OFF: an empty cup outline in the taskbar's text colour.
+# Drawn on a 16x16 grid and scaled to the size asked for.
+function New-CupBitmap([bool]$IsOn, [bool]$LightTaskbar, [int]$Size) {
     $bmp = New-Object System.Drawing.Bitmap $Size, $Size, ([System.Drawing.Imaging.PixelFormat]::Format32bppArgb)
     $g = [System.Drawing.Graphics]::FromImage($bmp)
     try {
@@ -168,29 +169,40 @@ function New-EyeBitmap([bool]$IsOn, [bool]$LightTaskbar, [int]$Size) {
         $g.PixelOffsetMode = [System.Drawing.Drawing2D.PixelOffsetMode]::HighQuality
         $scale = [single]($Size / 16.0)
         $g.ScaleTransform($scale, $scale)
+
+        if ($IsOn) { $color = [System.Drawing.Color]::FromArgb(255, 0xD9, 0x77, 0x57) }
+        elseif ($LightTaskbar) { $color = [System.Drawing.Color]::FromArgb(255, 0x1C, 0x1C, 0x1C) }
+        else { $color = [System.Drawing.Color]::White }
+
+        $body = New-Object System.Drawing.Drawing2D.GraphicsPath
+        $body.AddLine([single]1.6, [single]6.4, [single]11.0, [single]6.4)
+        $body.AddLine([single]11.0, [single]6.4, [single]11.0, [single]11.5)
+        $body.AddArc([single]6.0, [single]9.0, [single]5.0, [single]5.0, [single]0, [single]90)
+        $body.AddLine([single]8.5, [single]14.0, [single]4.1, [single]14.0)
+        $body.AddArc([single]1.6, [single]9.0, [single]5.0, [single]5.0, [single]90, [single]90)
+        $body.CloseFigure()
+
+        $handle = New-Object System.Drawing.Pen $color, ([single]1.4)
+        $handle.StartCap = [System.Drawing.Drawing2D.LineCap]::Round
+        $handle.EndCap = [System.Drawing.Drawing2D.LineCap]::Round
+        $g.DrawArc($handle, [single]9.2, [single]7.6, [single]5.2, [single]4.6, [single]-90, [single]180)
+
         if ($IsOn) {
-            $path = New-Object System.Drawing.Drawing2D.GraphicsPath
-            $path.AddBezier((New-Point 0.6 8), (New-Point 4.3 1.9), (New-Point 11.7 1.9), (New-Point 15.4 8))
-            $path.AddBezier((New-Point 15.4 8), (New-Point 11.7 14.1), (New-Point 4.3 14.1), (New-Point 0.6 8))
-            $path.CloseFigure()
-            $accent = New-Object System.Drawing.SolidBrush ([System.Drawing.Color]::FromArgb(255, 0xD9, 0x77, 0x57))
-            $pupil = New-Object System.Drawing.SolidBrush ([System.Drawing.Color]::FromArgb(255, 0x2A, 0x16, 0x10))
-            $shine = New-Object System.Drawing.SolidBrush ([System.Drawing.Color]::White)
-            $g.FillPath($accent, $path)
-            $g.FillEllipse($pupil, (New-Object System.Drawing.RectangleF 4.9, 4.9, 6.2, 6.2))
-            $g.FillEllipse($shine, (New-Object System.Drawing.RectangleF 8.5, 5.9, 1.8, 1.8))
-            $accent.Dispose(); $pupil.Dispose(); $shine.Dispose(); $path.Dispose()
+            $fill = New-Object System.Drawing.SolidBrush $color
+            $g.FillPath($fill, $body)
+            $steam = New-Object System.Drawing.Pen $color, ([single]1.1)
+            $steam.StartCap = [System.Drawing.Drawing2D.LineCap]::Round
+            $steam.EndCap = [System.Drawing.Drawing2D.LineCap]::Round
+            $g.DrawBezier($steam, (New-Point 4.6 4.8), (New-Point 3.6 3.6), (New-Point 5.6 2.6), (New-Point 4.6 1.0))
+            $g.DrawBezier($steam, (New-Point 7.9 4.8), (New-Point 6.9 3.6), (New-Point 8.9 2.6), (New-Point 7.9 1.0))
+            $fill.Dispose(); $steam.Dispose()
         } else {
-            $color = if ($LightTaskbar) { [System.Drawing.Color]::FromArgb(255, 0x1C, 0x1C, 0x1C) } else { [System.Drawing.Color]::White }
-            $pen = New-Object System.Drawing.Pen $color, ([single]1.5)
-            $pen.StartCap = [System.Drawing.Drawing2D.LineCap]::Round
-            $pen.EndCap = [System.Drawing.Drawing2D.LineCap]::Round
-            $g.DrawBezier($pen, (New-Point 1.4 4.9), (New-Point 5 9.6), (New-Point 11 9.6), (New-Point 14.6 4.9))
-            $g.DrawLine($pen, (New-Point 8 8.5), (New-Point 8 11.4))
-            $g.DrawLine($pen, (New-Point 4.5 7.7), (New-Point 3.2 10.2))
-            $g.DrawLine($pen, (New-Point 11.5 7.7), (New-Point 12.8 10.2))
-            $pen.Dispose()
+            $outline = New-Object System.Drawing.Pen $color, ([single]1.3)
+            $outline.LineJoin = [System.Drawing.Drawing2D.LineJoin]::Round
+            $g.DrawPath($outline, $body)
+            $outline.Dispose()
         }
+        $handle.Dispose(); $body.Dispose()
     } finally { $g.Dispose() }
     return $bmp
 }
@@ -247,8 +259,8 @@ function ConvertTo-IcoBytes([System.Drawing.Bitmap[]]$Images) {
     return , $ms.ToArray()
 }
 
-function New-EyeIcon([bool]$IsOn, [bool]$LightTaskbar, [int]$Size) {
-    $bmp = New-EyeBitmap $IsOn $LightTaskbar $Size
+function New-CupIcon([bool]$IsOn, [bool]$LightTaskbar, [int]$Size) {
+    $bmp = New-CupBitmap $IsOn $LightTaskbar $Size
     try {
         $bytes = [byte[]](ConvertTo-IcoBytes @($bmp))
         $ms = New-Object System.IO.MemoryStream (, $bytes)
@@ -257,7 +269,7 @@ function New-EyeIcon([bool]$IsOn, [bool]$LightTaskbar, [int]$Size) {
 }
 
 if ($ExportIcon) {
-    $bitmaps = foreach ($sz in 16, 20, 24, 32, 40, 48, 64, 256) { New-EyeBitmap $true $false $sz }
+    $bitmaps = foreach ($sz in 16, 20, 24, 32, 40, 48, 64, 256) { New-CupBitmap $true $false $sz }
     [System.IO.File]::WriteAllBytes($ExportIcon, [byte[]](ConvertTo-IcoBytes $bitmaps))
     foreach ($b in $bitmaps) { $b.Dispose() }
     return
@@ -277,7 +289,7 @@ if ($ExportPreview) {
         $g.FillRectangle((New-Object System.Drawing.SolidBrush $bg), 0, $row * 100, 400, 100)
         $col = 0
         foreach ($isOn in $false, $true) {
-            $icon = New-EyeBitmap $isOn $light 64
+            $icon = New-CupBitmap $isOn $light 64
             $g.DrawImage($icon, 40 + $col * 200, $row * 100 + 18)
             $label = if ($isOn) { 'on' } else { 'off' }
             $g.DrawString($label, $font, (New-Object System.Drawing.SolidBrush $fg), [single](120 + $col * 200), [single]($row * 100 + 38))
@@ -347,7 +359,8 @@ $script:IconOff = $null
 $script:IconLight = $null
 
 # If the last run ended while ON (killed, crashed, restarted), put the settings back now.
-Invoke-Safely { Restore-PowerSettings }
+# Starting with -On takes them over as they are instead, so there's no moment where the lid would sleep.
+if (-not $On) { Invoke-Safely { Restore-PowerSettings } }
 
 $tray = New-Object System.Windows.Forms.NotifyIcon
 $endTimer = New-Object System.Windows.Forms.Timer
@@ -365,8 +378,8 @@ function Update-Icons {
     if (-not $dpi) { $dpi = 96 }
     $size = [int][Math]::Round(16 * $dpi / 96)
     $old = @($script:IconOn, $script:IconOff)
-    $script:IconOn = New-EyeIcon $true $light $size
-    $script:IconOff = New-EyeIcon $false $light $size
+    $script:IconOn = New-CupIcon $true $light $size
+    $script:IconOff = New-CupIcon $false $light $size
     $script:IconLight = $light
     $tray.Icon = if ($script:Active) { $script:IconOn } else { $script:IconOff }
     foreach ($i in $old) { if ($i) { $i.Dispose() } }
@@ -527,7 +540,7 @@ if (Test-Startup) { Set-Startup $true }   # keep the path current if the script 
 if ((Get-Setting 'FirstRunDone' 0) -ne 1) {
     Set-Setting 'FirstRunDone' 1
     Set-Startup $true
-    Show-Note 'LidAwake is in your tray' 'Click the eye to keep your PC fully running, even with the lid closed. Right-click for more.'
+    Show-Note 'LidAwake is in your tray' 'Click the cup to keep your PC fully running, even with the lid closed. Right-click for more.'
     $script:PromoteTries = 0
     $promoteTimer = New-Object System.Windows.Forms.Timer
     $promoteTimer.Interval = 3000

@@ -60,6 +60,9 @@ if ($Uninstall) {
     return
 }
 
+# If LidAwake is on right now (say, something is running with the lid closed), the new copy starts on too.
+$wasOn = (Get-ItemProperty 'HKCU:\Software\LidAwake' -ErrorAction SilentlyContinue).Engaged_Lid -eq 1
+
 Stop-LidAwake
 New-Item -ItemType Directory -Force $dest | Out-Null
 
@@ -97,11 +100,14 @@ $sc.Description = 'Keep your PC running, even with the lid closed'
 $sc.WindowStyle = 7   # minimized, so nothing flashes
 $sc.Save()
 
+$startArgs = $arguments
+if ($wasOn) { $startArgs = if ($Edition -eq 'Exe') { 'on' } else { "$arguments -On" } }
 try {
-    if ($arguments) { Start-Process -FilePath $target -ArgumentList $arguments } else { Start-Process -FilePath $target }
+    if ($startArgs) { Start-Process -FilePath $target -ArgumentList $startArgs } else { Start-Process -FilePath $target }
 } catch {
     Write-Warning "LidAwake is installed but didn't start: $($_.Exception.Message) Check Windows Security's notifications."
     return
 }
 Write-Host "Installed the $($Edition.ToLower()) edition to $dest and started it."
-Write-Host 'Look for the eye next to the clock: click it to switch on, right-click for options.'
+if ($wasOn) { Write-Host 'It was on before the update, so it has been switched back on (a timer, if you had one, was cleared).' }
+Write-Host 'Look for the coffee cup next to the clock: click it to switch on or off, right-click for options.'

@@ -2,9 +2,9 @@
 
 **Close your laptop lid and keep everything running.** One click in the Windows tray, a bit like Amphetamine on the Mac.
 
-![LidAwake's tray icon: a closed eye when off, an orange open eye when on, on dark and light taskbars](docs/icons.png)
+![LidAwake's tray icon: an empty cup when off, an orange steaming cup when on, on dark and light taskbars](docs/icons.png)
 
-Keep-awake tools like PowerToys Awake stop Windows from falling asleep *on its own*, but closing the lid still puts the laptop to sleep. LidAwake handles both: click the eye, close the lid, walk away. Downloads, builds, AI agents and calls keep going. Click it again and your laptop behaves normally.
+Keep-awake tools like PowerToys Awake stop Windows from falling asleep *on its own*, but closing the lid still puts the laptop to sleep. LidAwake handles both: click the cup, close the lid, walk away. Downloads, builds, AI agents and calls keep going. Click it again and your laptop behaves normally.
 
 - **Left-click** the tray icon to switch on or off
 - Turn on **for 30 minutes, or 1, 2, 4 or 8 hours**
@@ -45,12 +45,12 @@ Leave out `-Edition Exe` to install the script edition. Building needs nothing e
 
 ## Using it
 
-Look for the eye next to the clock. On Windows 11 it pins itself there the first time it runs; otherwise check the **^** overflow.
+Look for the coffee cup next to the clock. On Windows 11 it pins itself there the first time it runs; otherwise check the **^** overflow.
 
 | | |
 |---|---|
-| Closed eye | **Off.** Windows behaves normally. |
-| Orange open eye | **On.** Closing the lid won't put the PC to sleep. |
+| Empty cup | **Off.** Windows behaves normally. |
+| Orange steaming cup | **On.** Closing the lid won't put the PC to sleep. |
 | Left-click | Switch on or off |
 | Right-click | Timers, options, exit |
 
@@ -98,7 +98,7 @@ LidAwake.ps1 -Restore           put changed power settings back (when LidAwake i
 
 ## Uninstall
 
-- **Exe edition:** right-click the eye, untick **Start with Windows**, click **Exit** (that puts your settings back), then delete `LidAwake.exe`.
+- **Exe edition:** right-click the cup, untick **Start with Windows**, click **Exit** (that puts your settings back), then delete `LidAwake.exe`.
 - **Installed with `install.ps1`:** from the same folder, run
 
   ```powershell
